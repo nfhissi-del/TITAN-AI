@@ -1,0 +1,35 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>TITAN AI</title>
+  <style>
+    body {
+      background: #101322;
+      color: white;
+      font-family: Arial, sans-serif;
+      text-align: center;
+      padding: 60px 20px;
+    }
+    h1 { color: #7c83ff; font-size: 42px; }
+    p { color: #d0d3e8; line-height: 1.7; }
+    .card {
+      max-width: 500px;
+      margin: 30px auto;
+      padding: 25px;
+      background: #1d2340;
+      border-radius: 15px;
+    }
+  </style>
+</head>
+<body>
+  <h1>👑 TITAN AI</h1>
+  <div class="card">
+    <h2>Your Smart AI Assistant</h2>
+    <p>TITAN AI is a Telegram bot powered by artificial intelligence.</p>
+    <p>Chat with AI and discover useful features directly on Telegram.</p>
+    <p>Telegram: @TitanAI_Official_bot</p>
+  </div>
+</body>
+</html>
