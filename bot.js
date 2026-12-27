@@ -42,7 +42,7 @@ bot.command('image', async (ctx) => {
       format: 'json',
       formatversion: '2',
       generator: 'search',
-      gsrsearch: prompt,
+      gsrsearch: `filetype:bitmap ${prompt}`,
       gsrnamespace: '6',
       gsrlimit: '2',
       prop: 'imageinfo',
@@ -75,6 +75,8 @@ bot.command('image', async (ctx) => {
       return ctx.reply('ما لقيتش صور لهاد الاسم. جرب اسماً آخر.');
     }
 
+    let sent = 0;
+
     for (const page of pages) {
       const info = page.imageinfo?.[0];
       if (!info?.thumburl) continue;
@@ -103,6 +105,11 @@ bot.command('image', async (ctx) => {
         { source: photo, filename: 'titan-image.jpg' },
         { caption: caption.slice(0, 1000) }
       );
+      sent++;
+    }
+
+    if (!sent) {
+      await ctx.reply('ما قدرتش نحمل الصور. حاول مرة أخرى.');
     }
 
   } catch (error) {
