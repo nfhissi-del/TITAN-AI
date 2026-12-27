@@ -4,6 +4,12 @@ import dotenv from 'dotenv';
 
 dotenv.config();
 
+const missing = ['BOT_TOKEN', 'GEMINI_API_KEY'].filter((name) => !process.env[name]);
+if (missing.length) {
+  console.error(`Missing environment variables: ${missing.join(', ')}`);
+  process.exit(1);
+}
+
 const bot = new Telegraf(process.env.BOT_TOKEN);
 
 const ai = new GoogleGenAI({
@@ -36,7 +42,7 @@ bot.command('image', async (ctx) => {
       format: 'json',
       formatversion: '2',
       generator: 'search',
-      gsrsearch: prompt,
+      gsrsearch: `filetype:bitmap ${prompt}`,
       gsrnamespace: '6',
       gsrlimit: '2',
       prop: 'imageinfo',
@@ -58,17 +64,26 @@ bot.command('image', async (ctx) => {
     }
 
     const data = await response.json();
+
+    // Wikimedia كترجع 200 حتى ملي كيكون خطأ
+    if (data.error) {
+      throw new Error(`Wikimedia error: ${data.error.code}`);
+    }
     const pages = data.query?.pages || [];
 
     if (!pages.length) {
       return ctx.reply('ما لقيتش صور لهاد الاسم. جرب اسماً آخر.');
     }
 
+    let sent = 0;
+
     for (const page of pages) {
       const info = page.imageinfo?.[0];
       if (!info?.thumburl) continue;
 
-      const imageResponse = await fetch(info.thumburl);
+      const imageResponse = await fetch(info.thumburl, {
+        headers: { 'User-Agent': 'TITAN-AI-TelegramBot/1.0' }
+      });
       if (!imageResponse.ok) continue;
 
       const photo = Buffer.from(await imageResponse.arrayBuffer());
@@ -90,6 +105,11 @@ bot.command('image', async (ctx) => {
         { source: photo, filename: 'titan-image.jpg' },
         { caption: caption.slice(0, 1000) }
       );
+      sent++;
+    }
+
+    if (!sent) {
+      await ctx.reply('ما قدرتش نحمل الصور. حاول مرة أخرى.');
     }
 
   } catch (error) {
@@ -100,15 +120,24 @@ bot.command('image', async (ctx) => {
 
 // المحادثة النصية مع Gemini
 bot.on('text', async (ctx) => {
+  // الأوامر غير المعروفة ما كتمشيش لـ Gemini
+  if (ctx.message.text.startsWith('/')) {
+    return ctx.reply('هاد الأمر ما معروفش. استعمل /help');
+  }
+
   try {
     await ctx.sendChatAction('typing');
 
     const response = await ai.models.generateContent({
-      model: 'gemini-3.8-flash-lite',
+      model: 'gemini-3.5-flash-lite',
       contents: ctx.message.text
     });
 
-    await ctx.reply(response.text || 'ما قدرتش نولد جواب.');
+    // Telegram كيقبل 4096 حرف كحد أقصى فالرسالة الوحدة
+    const answer = response.text || 'ما قدرتش نولد جواب.';
+    for (let i = 0; i < answer.length; i += 4096) {
+      await ctx.reply(answer.slice(i, i + 4096));
+    }
 
   } catch (error) {
     console.error('Gemini error:', error.message);
@@ -116,9 +145,15 @@ bot.on('text', async (ctx) => {
   }
 });
 
-bot.launch();
+bot.catch((error) => {
+  console.error('Bot error:', error.message);
+});
 
-console.log('👑 TITAN AI + Gemini is running!');
+bot.launch(() => console.log('👑 TITAN AI + Gemini is running!'))
+  .catch((error) => {
+    console.error('Bot launch failed:', error.message);
+    process.exit(1);
+  });
 
 process.once('SIGINT', () => bot.stop('SIGINT'));
 process.once('SIGTERM', () => bot.stop('SIGTERM'));
