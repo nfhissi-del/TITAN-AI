@@ -11,7 +11,7 @@ mkdirSync(dir, { recursive: true });
 
 export const START_POINTS = 500;
 
-const db = new DatabaseSync(join(dir, 'titan.db'));
+export const db = new DatabaseSync(join(dir, 'titan.db'));
 db.exec(`
   CREATE TABLE IF NOT EXISTS users (
     id INTEGER PRIMARY KEY,

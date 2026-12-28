@@ -9,6 +9,9 @@ const db = await import('./src/db.js');
 const games = await import('./src/games.js');
 const media = await import('./src/media.js');
 const group = await import('./src/group.js');
+const world = await import('./src/world.js');
+const detective = await import('./src/detective.js');
+const cards = await import('./src/cards.js');
 
 const OWNER_USERNAME = (process.env.TELEGRAM_OWNER_USERNAME || 'Nabil55Jr').replace(/^@/, '');
 
@@ -52,6 +55,25 @@ const MENU = `👑 TITAN AI — قائمة الأوامر
 .صورة سيارة رياضية /photo
 .اغنية سمية الأغنية ولا الفنان /song
 /image Naruto — صور من ويكيميديا
+
+🌍 TITAN WORLD
+.عالمي /world
+.استكشف /explore
+.مهامي /missions
+.منزلي /house
+.حقيبتي /bag
+
+🕵️ TITAN DETECTIVE
+.قضية /case
+.الأدلة /evidence
+.استجواب /interrogate
+.اتهام /accuse
+.سجل_القضايا /cases
+.الغاء_القضية /cancelcase (للأدمين)
+
+🃏 TITAN COLLECTION
+.بطاقتي /cards
+.اسحب /draw
 
 👥 المجموعات (للأدمين)
 .ترحيب تشغيل | إيقاف /welcome on | off
@@ -221,6 +243,35 @@ command(['image'], (ctx, arg) => heavy(ctx, 'Image', () => wikimediaImage(ctx, a
 command(['welcome', 'ترحيب'], (ctx, arg) => toggle(ctx, 'welcome', 'ترحيب', arg));
 command(['goodbye', 'وداع'], (ctx, arg) => toggle(ctx, 'goodbye', 'وداع', arg));
 
+command(['world', 'عالمي'], personal(world.myWorld));
+command(['explore', 'استكشف'], personal(world.exploreMenu));
+command(['missions', 'مهامي'], personal(world.missionsMenu));
+command(['house', 'منزلي'], personal(world.houseMenu));
+command(['bag', 'حقيبتي'], personal(world.bagMenu));
+command(['case', 'قضية', 'قضيه'], personal(detective.newCase));
+command(['evidence', 'الأدلة', 'الادلة', 'الأدله', 'الادله'], personal(detective.evidence));
+command(['interrogate', 'استجواب'], personal(detective.interrogate));
+command(['accuse', 'اتهام', 'إتهام'], personal(detective.accuse));
+command(['cancelcase', 'الغاء_القضية', 'إلغاء_القضية'], (ctx) => detective.cancel(ctx, isAdmin));
+command(['cases', 'سجل_القضايا'], detective.history);
+command(['cards', 'بطاقتي'], personal(cards.myCards));
+command(['draw', 'اسحب'], personal(cards.drawMenu));
+
+// الأزرار: أول حرف كيحدد النظام
+const buttons = { w: world.onButton, d: detective.onButton, c: cards.onButton };
+bot.on('callback_query', async (ctx) => {
+  const [system, ...parts] = (ctx.callbackQuery.data ?? '').split(':');
+  if (!buttons[system] || !ctx.chat) return ctx.answerCbQuery();
+  db.saveUser(ctx.from);
+  if (ctx.chat.type !== 'private') db.markSeen(ctx.chat.id, ctx.from.id);
+  try {
+    await buttons[system](ctx, parts);
+  } catch (error) {
+    console.error('Button error:', error.message);
+    await ctx.answerCbQuery('وقع مشكل، حاول مرة أخرى.').catch(() => {});
+  }
+});
+
 // ---------- الذكاء الاصطناعي ----------
 
 function addressedToBot(ctx) {
@@ -314,6 +365,7 @@ bot.on('text', async (ctx) => {
   }
 
   if (text.startsWith('/')) return;
+  if (!ctx.from.is_bot && (await world.takeName(ctx))) return;
   // الأنونيم والقنوات ما كيلعبوش
   if (!ctx.from.is_bot && (await games.tryAnswer(ctx))) return;
   if (games.hasGame(ctx.chat.id)) {
@@ -327,14 +379,20 @@ bot.catch((error) => {
   console.error('Bot error:', error.message);
 });
 
-bot.launch({ allowedUpdates: ['message', 'chat_member'] }, () => {
+bot.launch({ allowedUpdates: ['message', 'chat_member', 'callback_query'] }, () => {
   console.log('👑 TITAN AI + Gemini is running!');
+  setInterval(() => {
+    detective.closeVotes(bot.telegram).catch((error) => console.error('Vote timer error:', error.message));
+  }, 5000).unref();
   bot.telegram
     .setMyCommands(Object.entries({
       menu: 'قائمة الأوامر', owner: 'مالك البوت', id: 'الآيدي ديالك', points: 'نقاطي',
       spin: 'سبين', top: 'المتصدرين', emoji: 'لعبة الإيموجي', quiz: 'أسئلة',
       steal: 'سرقة', protect: 'حماية', myprotection: 'حمايتي', photo: 'صور',
-      song: 'أغنية', image: 'صور ويكيميديا', welcome: 'الترحيب on/off', goodbye: 'الوداع on/off'
+      song: 'أغنية', image: 'صور ويكيميديا', welcome: 'الترحيب on/off', goodbye: 'الوداع on/off', world: 'عالمي', explore: 'استكشف',
+      missions: 'مهامي', house: 'منزلي', bag: 'حقيبتي', case: 'قضية جديدة', evidence: 'الأدلة',
+      interrogate: 'استجواب', accuse: 'اتهام', cases: 'سجل القضايا', cancelcase: 'إلغاء القضية',
+      cards: 'بطاقتي', draw: 'اسحب بطاقة'
     }).map(([name, description]) => ({ command: name, description })))
     .catch((error) => console.error('setMyCommands error:', error.message));
 })
