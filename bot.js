@@ -12,6 +12,7 @@ const group = await import('./src/group.js');
 const world = await import('./src/world.js');
 const detective = await import('./src/detective.js');
 const cards = await import('./src/cards.js');
+const ark = await import('./src/ark.js');
 
 const OWNER_USERNAME = (process.env.TELEGRAM_OWNER_USERNAME || 'Nabil55Jr').replace(/^@/, '');
 
@@ -74,6 +75,14 @@ const MENU = `👑 TITAN AI — قائمة الأوامر
 🃏 TITAN COLLECTION
 .بطاقتي /cards
 .اسحب /draw
+
+🦖 جزيرة الديناصورات
+.بداية سمية /begin
+.شخصيتي /me
+.جمع /gather
+.صنع رمح /craft
+.صيد /hunt
+.كل /eat
 
 👥 المجموعات (للأدمين)
 .ترحيب تشغيل | إيقاف /welcome on | off
@@ -257,6 +266,13 @@ command(['cases', 'سجل_القضايا'], detective.history);
 command(['cards', 'بطاقتي'], personal(cards.myCards));
 command(['draw', 'اسحب'], personal(cards.drawMenu));
 
+command(['begin', 'بداية', 'بدايه'], personal(ark.start));
+command(['me', 'شخصيتي'], personal(ark.profile));
+command(['gather', 'جمع'], personal(ark.gather));
+command(['craft', 'صنع'], personal(ark.craft));
+command(['hunt', 'صيد'], personal(ark.hunt));
+command(['eat', 'كل'], personal(ark.eat));
+
 // الأزرار: أول حرف كيحدد النظام
 const buttons = { w: world.onButton, d: detective.onButton, c: cards.onButton };
 bot.on('callback_query', async (ctx) => {
@@ -392,7 +408,8 @@ bot.launch({ allowedUpdates: ['message', 'chat_member', 'callback_query'] }, () 
       song: 'أغنية', image: 'صور ويكيميديا', welcome: 'الترحيب on/off', goodbye: 'الوداع on/off', world: 'عالمي', explore: 'استكشف',
       missions: 'مهامي', house: 'منزلي', bag: 'حقيبتي', case: 'قضية جديدة', evidence: 'الأدلة',
       interrogate: 'استجواب', accuse: 'اتهام', cases: 'سجل القضايا', cancelcase: 'إلغاء القضية',
-      cards: 'بطاقتي', draw: 'اسحب بطاقة'
+      cards: 'بطاقتي', draw: 'اسحب بطاقة', begin: 'بداية الجزيرة', me: 'شخصيتي', gather: 'جمع',
+      craft: 'صنع', hunt: 'صيد', eat: 'كل'
     }).map(([name, description]) => ({ command: name, description })))
     .catch((error) => console.error('setMyCommands error:', error.message));
 })
